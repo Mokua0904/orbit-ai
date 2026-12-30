@@ -1,0 +1,6 @@
+.vscode/*
+!.vscode/extensions.json
+node_modules/
+'n.env
+
+.env

@@ -153,7 +153,8 @@ async def list_org_ai_models(
             (m for m in usable if m.id.startswith(f"{default_model}:") or m.id.split(":")[0] == default_model),
             None,
         )
-        default_model = match.id if match else usable[0].id
+        if match is not None:
+            default_model = match.id
 
     return ModelsListResponse(
         configured=True,

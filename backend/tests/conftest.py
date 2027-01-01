@@ -176,4 +176,3 @@ async def client(
     audit_engine = getattr(app.state, "audit_engine", None)
     if audit_engine is not None:
         await audit_engine.dispose()
-

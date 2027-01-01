@@ -176,7 +176,7 @@ class Settings(BaseSettings):
         ):
             raise ValueError("Stripe API key and webhook secret are required when FEATURE_STRIPE=true")
 
-        if self.is_production and self.FEATURE_AI_CHAT and not self.LLM_GATEWAY_API_KEY:
+        if should_validate_integrations and self.FEATURE_AI_CHAT and not self.LLM_GATEWAY_API_KEY:
             raise ValueError("LLM_GATEWAY_API_KEY is required when FEATURE_AI_CHAT=true")
 
         if should_validate_integrations and self.FEATURE_LOGFIRE and not self.LOGFIRE_TOKEN:
@@ -200,4 +200,3 @@ def get_settings() -> Settings:
 
 
 __all__ = ("EmailProvider", "EnvName", "Settings", "get_settings")
-

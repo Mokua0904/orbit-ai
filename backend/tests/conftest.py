@@ -23,9 +23,9 @@ from orbitai.main import create_app
 from orbitai.settings import Settings, get_settings
 
 TEST_DB_NAME = "orbitai_test"
-TEST_DB_URL_ASYNC = f"postgresql+asyncpg://orbitai:orbitai@127.0.0.1:5433/{TEST_DB_NAME}"
-TEST_DB_URL_SYNC = f"postgresql+psycopg://orbitai:orbitai@127.0.0.1:5433/{TEST_DB_NAME}"
-TEST_REDIS_URL = "redis://127.0.0.1:6379/15"
+TEST_DB_URL_ASYNC = f"postgresql+asyncpg://orbitai:orbitai@localhost:5432/{TEST_DB_NAME}"
+TEST_DB_URL_SYNC = f"postgresql+psycopg://orbitai:orbitai@localhost:5432/{TEST_DB_NAME}"
+TEST_REDIS_URL = "redis://localhost:6379/15"
 
 
 def _ensure_test_database() -> None:
@@ -34,7 +34,7 @@ def _ensure_test_database() -> None:
 
     with (
         psycopg.connect(
-            "postgresql://orbitai:orbitai@127.0.0.1:5433/postgres",
+            "postgresql://orbitai:orbitai@localhost:5432/postgres",
             autocommit=True,
         ) as conn,
         conn.cursor() as cur,
@@ -43,7 +43,7 @@ def _ensure_test_database() -> None:
         if cur.fetchone() is None:
             cur.execute(f'CREATE DATABASE "{TEST_DB_NAME}" OWNER orbitai')
 
-    with psycopg.connect(f"postgresql://orbitai:orbitai@127.0.0.1:5433/{TEST_DB_NAME}") as conn:
+    with psycopg.connect(f"postgresql://orbitai:orbitai@localhost:5432/{TEST_DB_NAME}") as conn:
         with conn.cursor() as cur:
             cur.execute('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"')
             cur.execute('CREATE EXTENSION IF NOT EXISTS "pgcrypto"')
@@ -176,3 +176,4 @@ async def client(
     audit_engine = getattr(app.state, "audit_engine", None)
     if audit_engine is not None:
         await audit_engine.dispose()
+

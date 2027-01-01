@@ -72,7 +72,7 @@ jobs:
     env:
       JWT_SECRET_KEY: ci-test-secret-key
       DATABASE_URL: postgresql+asyncpg://orbitai:orbitai@localhost:5432/orbitai_test
-      DATABASE_URL_SYNC: postgresql://orbitai:orbitai@localhost:5432/orbitai_test
+      DATABASE_URL_SYNC: postgresql+psycopg://orbitai:orbitai@localhost:5432/orbitai_test
       REDIS_URL: redis://localhost:6379/15
     steps:
       - uses: actions/checkout@v7

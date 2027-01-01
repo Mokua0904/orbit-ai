@@ -1,21 +1,4 @@
-"""Pydantic AI integration on top of the LLM Gateway.
-
-Pydantic AI's :class:`Agent` is the right primitive for higher-level LLM
-work &mdash; structured outputs, tool calls, multi-step workflows. Because
-the gateway is OpenAI-compatible we can plug it in as a regular
-``OpenAIProvider`` and get every model the gateway exposes for free.
-
-This module provides:
-
-- :func:`build_agent` &mdash; the canonical factory that returns a typed
-  :class:`Agent` configured against the gateway.
-- :func:`gateway_model` &mdash; lower-level helper that constructs only the
-  underlying ``OpenAIChatModel`` if you need full agent control.
-
-The optional ``ai`` extra must be installed (``uv sync --extra ai``).
-The :func:`build_agent` function raises :class:`RuntimeError` when called
-without ``LLM_GATEWAY_API_KEY`` configured so callers fail fast.
-"""
+"""Pydantic AI integration on top of the LLM Gateway."""
 
 from __future__ import annotations
 
@@ -68,19 +51,7 @@ def build_agent(
     tools: Sequence[Any] | None = None,
     **agent_kwargs: Any,
 ) -> Agent[Any, Any]:
-    """Build a Pydantic AI agent backed by the LLM Gateway.
-
-    The kwargs forward straight through to :class:`pydantic_ai.Agent`.
-
-    Args:
-        settings: Application settings.
-        model: Override the gateway model id (defaults to ``AI_DEFAULT_MODEL``).
-        system_prompt: Static system prompt(s).
-        deps_type: ``deps_type`` for typed dependency injection.
-        output_type: ``output_type`` for structured Pydantic outputs.
-        tools: Iterable of tools to register (functions or ``Tool`` objects).
-        **agent_kwargs: Extra kwargs forwarded to ``Agent.__init__``.
-    """
+    """Build a Pydantic AI agent backed by the LLM Gateway."""
     from pydantic_ai import Agent
 
     chat_model = gateway_model(settings, model=model)

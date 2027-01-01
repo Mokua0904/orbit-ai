@@ -25,22 +25,22 @@ export function AdminSidebar() {
             key={item.href}
             href={item.href}
             className={cn(
-              "min-w-40 rounded-2xl border px-3.5 py-3 transition lg:min-w-0",
+              "min-w-40 rounded-xl border px-3.5 py-3 transition lg:min-w-0",
               active
-                ? "border-background/20 bg-background text-foreground"
-                : "border-transparent text-background/62 hover:border-background/15 hover:bg-background/10 hover:text-background",
+                ? "border-white/30 bg-white text-[#0b67c2] shadow-sm"
+                : "border-transparent text-sky-50/90 hover:border-white/20 hover:bg-white/10 hover:text-white",
             )}
           >
             <span className="flex items-center gap-2 text-sm font-semibold">
               <span
                 className={cn(
                   "h-1.5 w-1.5 rounded-full",
-                  active ? "bg-primary" : "bg-background/28",
+                  active ? "bg-[#0b67c2]" : "bg-white/40",
                 )}
               />
               {item.label}
             </span>
-            <span className="mt-1 block pl-3.5 text-xs opacity-70">
+            <span className="mt-1 block pl-3.5 text-xs opacity-75">
               {item.meta}
             </span>
           </Link>

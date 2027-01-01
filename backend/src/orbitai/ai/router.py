@@ -67,9 +67,7 @@ async def _apply_rag_context(
 ) -> tuple[list[dict[str, str]], list[dict[str, object]]]:
     from orbitai.knowledge import service as knowledge_service
 
-    results = await knowledge_service.search_chunks(
-        session, settings, org_id=org.id, query=query, top_k=top_k
-    )
+    results = await knowledge_service.search_chunks(session, settings, org_id=org.id, query=query, top_k=top_k)
     if not results:
         return history, []
 
@@ -152,11 +150,7 @@ async def list_org_ai_models(
     default_model = settings.AI_DEFAULT_MODEL
     if usable and not any(m.id == default_model for m in usable):
         match = next(
-            (
-                m
-                for m in usable
-                if m.id.startswith(f"{default_model}:") or m.id.split(":")[0] == default_model
-            ),
+            (m for m in usable if m.id.startswith(f"{default_model}:") or m.id.split(":")[0] == default_model),
             None,
         )
         default_model = match.id if match else usable[0].id
@@ -432,9 +426,7 @@ async def send_message_stream(
                 {
                     "type": "done",
                     "user_message": user_payload,
-                    "assistant_message": MessageResponse.model_validate(assistant_message).model_dump(
-                        mode="json"
-                    ),
+                    "assistant_message": MessageResponse.model_validate(assistant_message).model_dump(mode="json"),
                     "monthly_tokens_used": monthly_used,
                     "monthly_token_limit": plan_limit,
                 }

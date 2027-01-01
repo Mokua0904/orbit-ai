@@ -177,12 +177,15 @@ async def stream_chat_completion(
     collected: list[str] = []
     last_event: dict[str, Any] = {}
 
-    async with _client(settings) as client, client.stream(
-        "POST",
-        "/chat/completions",
-        json=payload,
-        headers={"Accept": "text/event-stream"},
-    ) as response:
+    async with (
+        _client(settings) as client,
+        client.stream(
+            "POST",
+            "/chat/completions",
+            json=payload,
+            headers={"Accept": "text/event-stream"},
+        ) as response,
+    ):
         if response.status_code >= 400:
             body_text = (await response.aread()).decode("utf-8", errors="replace")
             raise LLMGatewayError(response.status_code, body_text[:1000])

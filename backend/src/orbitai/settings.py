@@ -200,4 +200,3 @@ def get_settings() -> Settings:
 
 
 __all__ = ("EmailProvider", "EnvName", "Settings", "get_settings")
-

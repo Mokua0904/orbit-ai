@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17-alpine
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: orbitai
           POSTGRES_PASSWORD: orbitai

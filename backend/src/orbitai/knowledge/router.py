@@ -140,9 +140,7 @@ async def ask(
     except EmbeddingError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Embedding error: {exc.detail}") from exc
     except gateway.LLMGatewayError as exc:
-        raise HTTPException(
-            status.HTTP_502_BAD_GATEWAY, f"LLM gateway error ({exc.status}): {exc.detail}"
-        ) from exc
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"LLM gateway error ({exc.status}): {exc.detail}") from exc
 
     return AskResponse(
         answer=result["answer"],

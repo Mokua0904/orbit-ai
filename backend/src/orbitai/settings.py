@@ -38,8 +38,8 @@ class Settings(BaseSettings):
     FRONTEND_BASE_URL: str = "http://localhost:3000"
     ADMIN_BASE_URL: str = "http://localhost:3001"
 
-    DATABASE_URL: str = "postgresql+asyncpg://orbitai:orbitai@localhost:5432/orbitai"
-    DATABASE_URL_SYNC: str = "postgresql+psycopg://orbitai:orbitai@localhost:5432/orbitai"
+    DATABASE_URL: str = "postgresql+asyncpg://orbitai:orbitai@127.0.0.1:5433/orbitai"
+    DATABASE_URL_SYNC: str = "postgresql+psycopg://orbitai:orbitai@127.0.0.1:5433/orbitai"
 
     REDIS_URL: str = "redis://localhost:6379/0"
 
@@ -200,3 +200,4 @@ def get_settings() -> Settings:
 
 
 __all__ = ("EmailProvider", "EnvName", "Settings", "get_settings")
+

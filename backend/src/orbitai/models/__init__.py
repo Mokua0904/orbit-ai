@@ -9,12 +9,12 @@ from orbitai.models.api_key import APIKey
 from orbitai.models.audit_log import AuditLog
 from orbitai.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from orbitai.models.invitation import Invitation
+from orbitai.models.knowledge import Document, DocumentChunk
 from orbitai.models.membership import Membership, Role
 from orbitai.models.oauth_account import OAuthAccount
 from orbitai.models.organization import Organization
 from orbitai.models.subscription import Subscription
 from orbitai.models.user import User
-from orbitai.models.knowledge import Document, DocumentChunk #noqa: f401
 
 __all__ = (
     "AIMessage",
@@ -22,6 +22,8 @@ __all__ = (
     "APIKey",
     "AuditLog",
     "Base",
+    "Document",
+    "DocumentChunk",
     "Invitation",
     "Membership",
     "OAuthAccount",

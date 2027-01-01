@@ -226,10 +226,7 @@ async def send_message(
             ) from exc
 
         if results:
-            blocks = [
-                f"[{doc.title} #{chunk.chunk_index}]\n{chunk.content}"
-                for chunk, doc, _ in results
-            ]
+            blocks = [f"[{doc.title} #{chunk.chunk_index}]\n{chunk.content}" for chunk, doc, _ in results]
             citations = [
                 {
                     "document_id": str(doc.id),

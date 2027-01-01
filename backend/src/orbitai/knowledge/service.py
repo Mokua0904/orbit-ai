@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from orbitai.ai import gateway, quota
-from orbitai.ai.embeddings import EmbeddingError, embed_texts
+from orbitai.ai.embeddings import embed_texts
 from orbitai.models import Document, DocumentChunk
 from orbitai.settings import Settings
 
@@ -85,7 +85,7 @@ async def ingest_document(
         if not chunks:
             raise ValueError("No text extracted from document")
         vectors = await embed_texts(settings, chunks)
-        for idx, (chunk, vec) in enumerate(zip(chunks, vectors)):
+        for idx, (chunk, vec) in enumerate(zip(chunks, vectors, strict=True)):
             session.add(
                 DocumentChunk(
                     document_id=doc.id,

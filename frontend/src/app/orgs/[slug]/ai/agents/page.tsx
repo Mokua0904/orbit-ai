@@ -23,7 +23,8 @@ import {
 } from "@/components/ui/card";
 import { Field, FieldError } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
-import { readPublicFlag, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { frontendFeatures } from "@/lib/features";
 import type { ApiError } from "@/lib/api";
 
 type AgentRunState = {
@@ -44,10 +45,18 @@ const PRIORITY_TONE: Record<ExtractedTask["priority"], string> = {
   low: "border border-border bg-muted text-muted-foreground",
 };
 
+const SAMPLE_PROMPTS: Record<string, string> = {
+  "task-extractor":
+    "Send the Q4 invoice to Acme Corp by next Friday — high priority.",
+  concierge:
+    "What is today's date and what should I know before planning my week?",
+};
+
 export default function AIAgentsPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug as string;
-  const aiEnabled = readPublicFlag("FEATURE_AI_CHAT");
+  const aiEnabled = frontendFeatures.aiChat;
+
   const [agents, setAgents] = useState<AgentDescriptor[] | null>(null);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const [state, setState] = useState<Record<string, AgentRunState>>({});
@@ -97,7 +106,7 @@ export default function AIAgentsPage() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Agents</CardTitle>
+          <CardTitle>AI Agents</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
           AI is disabled in this environment.
@@ -114,21 +123,23 @@ export default function AIAgentsPage() {
       className="space-y-6"
     >
       <header className="space-y-2">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <Link href={`/orgs/${slug}/ai`} className="hover:underline">
-            ← Back to chat
+            ← Back to AI chat
+          </Link>
+          <span>·</span>
+          <Link href={`/orgs/${slug}/knowledge`} className="hover:underline">
+            Knowledge base
           </Link>
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Pydantic AI agents
-        </h1>
+        <h1 className="text-2xl font-semibold tracking-tight">AI Agents</h1>
         <p className="text-sm text-muted-foreground">
-          Typed agents built on top of the LLM Gateway. The examples below live
-          in{" "}
+          Typed Pydantic AI agents powered by your configured model (Ollama or
+          LLM Gateway). Examples live in{" "}
           <code className="rounded bg-muted px-1 py-0.5 text-xs">
-            backend/src/dogeapi/ai/examples.py
+            backend/src/orbitai/ai/examples.py
           </code>
-          {" — "}copy them as a starting point for your own.
+          .
         </p>
       </header>
 
@@ -145,22 +156,40 @@ export default function AIAgentsPage() {
           {agents.map((agent) => {
             const runState = state[agent.id] ?? initialRunState;
             const draft = drafts[agent.id] ?? "";
+            const sample = SAMPLE_PROMPTS[agent.id];
+
             return (
-              <Card key={agent.id} className="flex flex-col">
-                <CardHeader>
-                  <CardTitle className="flex items-center justify-between">
+              <Card key={agent.id} className="flex flex-col overflow-hidden">
+                <div className="border-b border-border bg-gradient-to-r from-sky-600/15 via-blue-600/10 to-transparent px-6 py-4">
+                  <CardTitle className="flex items-center justify-between gap-2 text-lg">
                     <span>{agent.name}</span>
-                    <span
-                      className={cn(
-                        "rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground",
-                      )}
-                    >
-                      {agent.output_kind === "json" ? "structured" : "text"}
+                    <span className="rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+                      {agent.output_kind === "json" ? "Structured" : "Tool / Text"}
                     </span>
                   </CardTitle>
-                  <CardDescription>{agent.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-1 flex-col gap-4">
+                  <CardDescription className="mt-1 text-sm">
+                    {agent.description}
+                  </CardDescription>
+                </div>
+
+                <CardContent className="flex flex-1 flex-col gap-4 p-6">
+                  {sample && (
+                    <div className="flex items-center justify-between gap-2 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-xs">
+                      <span className="truncate text-muted-foreground">
+                        Example: {sample}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDrafts((prev) => ({ ...prev, [agent.id]: sample }))
+                        }
+                        className="shrink-0 font-medium text-primary hover:underline"
+                      >
+                        Use
+                      </button>
+                    </div>
+                  )}
+
                   <Field>
                     <Label htmlFor={`agent-input-${agent.id}`}>
                       {agent.input_label}
@@ -190,8 +219,7 @@ export default function AIAgentsPage() {
                     </Button>
                     {runState.result && "tokens_in" in runState.result && (
                       <span className="font-mono text-xs text-muted-foreground">
-                        {runState.result.tokens_in}+{runState.result.tokens_out}
-                        t
+                        {runState.result.tokens_in}+{runState.result.tokens_out}t
                       </span>
                     )}
                   </div>

@@ -9,7 +9,7 @@ import {
   getThread,
   listModels,
   listThreads,
-  sendMessage,
+  sendMessageStream,
   type Message,
   type ModelInfo,
   type ModelsList,
@@ -45,11 +45,13 @@ export default function AIChatPage() {
   const [useRag, setUseRag] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [streamingReply, setStreamingReply] = useState<string | null>(null);
   const [usage, setUsage] = useState<{
     used: number;
     limit: number | null;
   } | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const groupedModels = useMemo(() => {
     const out: Record<string, ModelInfo[]> = {};
@@ -101,7 +103,7 @@ export default function AIChatPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages]);
+  }, [messages, streamingReply]);
 
   async function handleNewThread(): Promise<Thread | null> {
     try {
@@ -140,35 +142,66 @@ export default function AIChatPage() {
     setInput("");
     setBusy(true);
     setError(null);
+    setStreamingReply("");
+
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       let threadId = activeId;
       if (!threadId) {
         const created = await handleNewThread();
-        if (!created) return;
+        if (!created) {
+          setStreamingReply(null);
+          return;
+        }
         threadId = created.id;
       }
 
-      const result = await sendMessage(slug, threadId, content, {
-        model: selectedModel || undefined,
-        useRag,
-      });
-
-      setMessages((prev) => [
-        ...prev,
-        result.user_message,
-        result.assistant_message,
-      ]);
-      setUsage({
-        used: result.monthly_tokens_used,
-        limit: result.monthly_token_limit,
-      });
-      await reloadThreads();
+      await sendMessageStream(
+        slug,
+        threadId,
+        content,
+        { model: selectedModel || undefined, useRag },
+        {
+          onUserMessage: (msg) => {
+            setMessages((prev) =>
+              prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
+            );
+          },
+          onDelta: (text) => {
+            setStreamingReply((prev) => (prev ?? "") + text);
+          },
+          onDone: (result) => {
+            setMessages((prev) => [...prev, result.assistant_message]);
+            setStreamingReply(null);
+            setUsage({
+              used: result.monthly_tokens_used,
+              limit: result.monthly_token_limit,
+            });
+            void reloadThreads();
+          },
+          onError: (detail) => {
+            setError(detail);
+            setStreamingReply(null);
+          },
+        },
+        controller.signal,
+      );
     } catch (err) {
-      setError((err as ApiError).detail ?? "Send failed");
+      if ((err as { name?: string })?.name !== "AbortError") {
+        const er = err as ApiError;
+        setError(er.detail ?? "Send failed");
+      }
+      setStreamingReply(null);
     } finally {
+      abortRef.current = null;
       setBusy(false);
     }
+  }
+
+  function handleStop() {
+    abortRef.current?.abort();
   }
 
   if (!aiEnabled) {
@@ -301,7 +334,7 @@ export default function AIChatPage() {
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {error && <p className="text-sm text-destructive">{error}</p>}
-          {messages.length === 0 && (
+          {messages.length === 0 && streamingReply === null && (
             <div className="flex h-full items-center justify-center">
               <p className="text-sm text-muted-foreground">
                 Start a new conversation. Enable “Use Knowledge (RAG)” to answer
@@ -356,6 +389,17 @@ export default function AIChatPage() {
               </div>
             );
           })}
+
+          {streamingReply !== null && (
+            <div className="mr-12 rounded-md bg-muted p-3 text-sm">
+              <p className="mb-1 flex items-center justify-between text-xs opacity-70">
+                <span>assistant</span>
+                <span className="font-mono">streaming…</span>
+              </p>
+              <p className="whitespace-pre-wrap">{streamingReply || "…"}</p>
+            </div>
+          )}
+
           <div ref={bottomRef} />
         </div>
 
@@ -369,9 +413,15 @@ export default function AIChatPage() {
             placeholder="Type your message…"
             disabled={busy}
           />
-          <Button type="submit" disabled={busy || !input.trim()}>
-            {busy ? "…" : "Send"}
-          </Button>
+          {busy ? (
+            <Button type="button" variant="secondary" onClick={handleStop}>
+              Stop
+            </Button>
+          ) : (
+            <Button type="submit" disabled={!input.trim()}>
+              Send
+            </Button>
+          )}
         </form>
       </div>
     </motion.section>

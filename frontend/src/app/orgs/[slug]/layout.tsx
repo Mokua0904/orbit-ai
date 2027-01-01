@@ -79,17 +79,17 @@ function OrgChrome({ children }: { children: React.ReactNode }) {
     {
       href: `/orgs/${slug}/ai`,
       label: "AI chat",
-      enabled: frontendFeatures.aiChat,
+      enabled: true,
     },
     {
       href: `/orgs/${slug}/ai/agents`,
       label: "AI agents",
-      enabled: frontendFeatures.aiChat,
+      enabled: true,
     },
     {
       href: '/orgs/${slug}/knowledge',
       label: "knowledge",
-      enabled: frontendFeatures.knowledge,
+      enabled: true,
     },
     { href: `/orgs/${slug}/settings`, label: "Settings", enabled: true },
   ].filter((item) => item.enabled);

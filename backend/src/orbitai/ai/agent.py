@@ -12,6 +12,7 @@ The :func:`get_agent` selector picks the right one per ``Settings``.
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -31,6 +32,12 @@ class AgentResponse:
     model: str
     cost_usd: Decimal = Decimal("0")
     extra: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class AgentStreamEvent:
+    delta: str = ""
+    response: AgentResponse | None = None
 
 
 SYSTEM_PROMPT = (
@@ -64,6 +71,17 @@ class _EchoAgent:
             cost_usd=Decimal("0"),
         )
 
+    async def stream_respond(
+        self, messages: list[dict[str, str]], *, model: str | None = None
+    ) -> AsyncIterator[AgentStreamEvent]:
+        response = await self.respond(messages, model=model)
+        words = response.text.split(" ")
+        for idx, word in enumerate(words):
+            piece = word if idx == 0 else f" {word}"
+            if piece:
+                yield AgentStreamEvent(delta=piece)
+        yield AgentStreamEvent(response=response)
+
 
 class _LLMGatewayAgent:
     """Live agent backed by the LLM Gateway HTTP API."""
@@ -94,6 +112,50 @@ class _LLMGatewayAgent:
                 "used_provider": (result.raw.get("metadata") or {}).get("used_provider"),
             },
         )
+
+    async def stream_respond(
+        self, messages: list[dict[str, str]], *, model: str | None = None
+    ) -> AsyncIterator[AgentStreamEvent]:
+        full_messages: list[dict[str, str]] = []
+        if not any(m["role"] == "system" for m in messages):
+            full_messages.append({"role": "system", "content": SYSTEM_PROMPT})
+        full_messages.extend(messages)
+
+        text_parts: list[str] = []
+        final_model = model or self.name
+        tokens_in = 0
+        tokens_out = 0
+        cost = Decimal("0")
+        last_raw: dict[str, Any] = {}
+
+        async for chunk in gateway.stream_chat_completion(
+            self._settings,
+            model=model or self.name,
+            messages=full_messages,
+        ):
+            if chunk.model:
+                final_model = chunk.model
+            if chunk.delta:
+                text_parts.append(chunk.delta)
+                yield AgentStreamEvent(delta=chunk.delta)
+            if chunk.done:
+                tokens_in = chunk.tokens_in
+                tokens_out = chunk.tokens_out
+                cost = chunk.cost_usd
+                last_raw = chunk.raw
+
+        response = AgentResponse(
+            text="".join(text_parts),
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+            model=final_model,
+            cost_usd=cost,
+            extra={
+                "request_id": (last_raw.get("metadata") or {}).get("request_id"),
+                "used_provider": (last_raw.get("metadata") or {}).get("used_provider"),
+            },
+        )
+        yield AgentStreamEvent(response=response)
 
 
 def get_agent(settings: Settings) -> _EchoAgent | _LLMGatewayAgent:
